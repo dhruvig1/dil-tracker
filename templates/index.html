@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DIL Resource Tracker · FY26</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ── Design tokens ─────────────────────────────────────────────────────────── */
+:root {
+  --ink:        #1c1c1a;
+  --ink2:       #5a5a56;
+  --ink3:       #9a9a93;
+  --paper:      #faf9f7;
+  --surface:    #ffffff;
+  --rule:       rgba(0,0,0,.07);
+  --rule-strong:rgba(0,0,0,.14);
+  --dil-blue:   #1a4a8c;
+  --dil-blue-l: #e8effa;
+  --green:      #1a6e42;
+  --green-l:    #e5f3ec;
+  --amber:      #7a4e0a;
+  --amber-l:    #fdf4e0;
+  --red:        #8c1a1a;
+  --red-l:      #faeaea;
+  --r:          9px;
+  --sh:         0 1px 3px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04);
+  --sh-lg:      0 8px 32px rgba(0,0,0,.12),0 2px 8px rgba(0,0,0,.06);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Instrument Sans',sans-serif;background:var(--paper);color:var(--ink);min-height:100vh;font-size:14px}
+
+/* ── Layout ─────────────────────────────────────────────────────────────────── */
+.shell{display:flex;min-height:100vh}
+.sidebar{width:236px;min-height:100vh;position:fixed;top:0;left:0;bottom:0;background:var(--ink);color:#fff;display:flex;flex-direction:column;padding:0}
+.sidebar-brand{padding:24px 20px 20px;border-bottom:1px solid rgba(255,255,255,.08)}
+.sidebar-brand .logo{font-family:'Instrument Serif',serif;font-size:20px;color:#fff;letter-spacing:-.01em}
+.sidebar-brand .sub{font-size:11px;color:rgba(255,255,255,.4);margin-top:3px;font-family:'JetBrains Mono',monospace;letter-spacing:.04em}
+.sidebar-brand .fy{display:inline-block;background:var(--dil-blue);color:#fff;font-size:10px;padding:2px 7px;border-radius:3px;margin-top:6px;font-weight:500;letter-spacing:.06em}
+nav{padding:12px 0;flex:1}
+.nav-section{font-size:10px;font-weight:600;letter-spacing:.1em;color:rgba(255,255,255,.3);padding:10px 20px 4px;text-transform:uppercase}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 20px;cursor:pointer;color:rgba(255,255,255,.55);font-size:13px;transition:all .15s;border-left:2px solid transparent}
+.nav-item:hover{color:#fff;background:rgba(255,255,255,.06)}
+.nav-item.active{color:#fff;background:rgba(255,255,255,.1);border-left-color:var(--dil-blue)}
+.nav-item .ni{font-size:14px;opacity:.7;width:16px;text-align:center}
+.sidebar-footer{padding:16px 20px;border-top:1px solid rgba(255,255,255,.08)}
+.role-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:500;background:rgba(255,255,255,.1);color:rgba(255,255,255,.7);margin-bottom:8px}
+.role-chip.admin{background:rgba(26,74,140,.4);color:#7fb4f5}
+.role-chip.manager{background:rgba(26,110,66,.3);color:#7fd4a8}
+.auth-btn{width:100%;padding:7px 12px;background:transparent;border:1px solid rgba(255,255,255,.15);border-radius:var(--r);font-size:12.5px;font-family:'Instrument Sans',sans-serif;color:rgba(255,255,255,.6);cursor:pointer;transition:all .15s}
+.auth-btn:hover{background:rgba(255,255,255,.06);color:#fff}
+
+.main{margin-left:236px;flex:1;padding:32px 40px;max-width:1180px}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:28px}
+.page-title{font-family:'Instrument Serif',serif;font-size:26px;letter-spacing:-.02em;color:var(--ink)}
+.page-sub{font-size:12.5px;color:var(--ink3);margin-top:3px}
+.actions{display:flex;gap:8px}
+.btn{padding:8px 16px;border-radius:var(--r);font-size:13px;font-family:'Instrument Sans',sans-serif;cursor:pointer;transition:all .15s;border:none;font-weight:500}
+.btn-primary{background:var(--dil-blue);color:#fff}
+.btn-primary:hover{opacity:.85}
+.btn-ghost{background:transparent;border:1px solid var(--rule-strong);color:var(--ink2)}
+.btn-ghost:hover{background:rgba(0,0,0,.04)}
+
+/* ── Metric cards ────────────────────────────────────────────────────────────── */
+.metric-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px}
+.metric{background:var(--surface);border:1px solid var(--rule);border-radius:var(--r);padding:16px 18px;box-shadow:var(--sh);position:relative;overflow:hidden}
+.metric::before{content:'';position:absolute;top:0;left:0;width:3px;height:100%;background:var(--dil-blue)}
+.metric.green::before{background:var(--green)}
+.metric.amber::before{background:#e09020}
+.metric.red::before{background:var(--red)}
+.metric .m-label{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);margin-bottom:6px}
+.metric .m-val{font-size:22px;font-weight:600;font-family:'JetBrains Mono',monospace;letter-spacing:-.03em}
+.metric .m-sub{font-size:11.5px;color:var(--ink3);margin-top:3px}
+.metric .m-val.blurred{filter:blur(7px);cursor:not-allowed;user-select:none}
+
+/* ── Cards ───────────────────────────────────────────────────────────────────── */
+.card{background:var(--surface);border:1px solid var(--rule);border-radius:var(--r);box-shadow:var(--sh)}
+.card-header{padding:16px 18px 0;display:flex;align-items:center;justify-content:space-between}
+.card-title{font-size:12px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--ink3)}
+.card-body{padding:16px 18px}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.three-col{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:16px}
+.chart-wrap{position:relative;width:100%;height:220px}
+.chart-tall{height:260px}
+
+/* ── Tables ───────────────────────────────────────────────────────────────────── */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{text-align:left;padding:9px 12px;font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--ink3);background:rgba(0,0,0,.02);border-bottom:1px solid var(--rule)}
+tbody td{padding:9px 12px;border-bottom:1px solid var(--rule);vertical-align:middle}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover{background:rgba(0,0,0,.015)}
+.blurred{filter:blur(7px);cursor:not-allowed;user-select:none;border-radius:3px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.avatar{width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;vertical-align:middle;margin-right:8px;flex-shrink:0}
+.mono{font-family:'JetBrains Mono',monospace;font-size:12.5px}
+
+/* ── Badges ──────────────────────────────────────────────────────────────────── */
+.badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:500}
+.badge-green{background:var(--green-l);color:var(--green)}
+.badge-amber{background:var(--amber-l);color:var(--amber)}
+.badge-red{background:var(--red-l);color:var(--red)}
+.badge-blue{background:var(--dil-blue-l);color:var(--dil-blue)}
+.badge-lock{background:rgba(0,0,0,.06);color:var(--ink3)}
+
+/* ── Progress bars ───────────────────────────────────────────────────────────── */
+.pbar-wrap{background:rgba(0,0,0,.06);border-radius:3px;height:5px;overflow:hidden;min-width:70px;display:inline-block;width:90px}
+.pbar{height:100%;border-radius:3px;transition:width .4s}
+
+/* ── Editable inputs ─────────────────────────────────────────────────────────── */
+.alloc-input{width:68px;padding:3px 7px;border:1px solid var(--rule-strong);border-radius:5px;font-size:12.5px;font-family:'JetBrains Mono',monospace;background:var(--surface);color:var(--ink);transition:border-color .15s}
+.alloc-input:focus{outline:none;border-color:var(--dil-blue)}
+.alloc-input:disabled{opacity:.35;cursor:not-allowed}
+
+/* ── Modal ───────────────────────────────────────────────────────────────────── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;z-index:200;opacity:0;pointer-events:none;transition:opacity .2s}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal{background:var(--surface);border-radius:14px;padding:32px 36px;width:400px;box-shadow:var(--sh-lg);transform:translateY(12px);transition:transform .2s}
+.modal-overlay.open .modal{transform:translateY(0)}
+.modal h2{font-family:'Instrument Serif',serif;font-size:20px;margin-bottom:6px}
+.modal p{font-size:13px;color:var(--ink2);margin-bottom:22px}
+.form-group{margin-bottom:14px}
+.form-label{display:block;font-size:11.5px;font-weight:600;letter-spacing:.05em;color:var(--ink2);margin-bottom:5px;text-transform:uppercase}
+.form-input{width:100%;padding:9px 12px;border:1px solid var(--rule-strong);border-radius:var(--r);font-size:14px;font-family:'Instrument Sans',sans-serif;background:var(--paper);color:var(--ink);transition:border-color .15s}
+.form-input:focus{outline:none;border-color:var(--dil-blue);background:#fff}
+select.form-input{cursor:pointer}
+.form-input.pin-style{font-size:22px;letter-spacing:10px;font-family:'JetBrains Mono',monospace;text-align:center}
+.modal-actions{display:flex;gap:8px;margin-top:20px}
+.modal-err{font-size:12px;color:var(--red);margin-top:6px;min-height:16px}
+.modal-hint{font-size:11px;color:var(--ink3);margin-top:10px}
+.modal-cancel{width:100%;margin-top:8px;padding:8px;border:none;background:none;font-size:13px;color:var(--ink3);cursor:pointer;font-family:'Instrument Sans',sans-serif}
+.modal-cancel:hover{color:var(--ink)}
+
+/* ── Lock notice ─────────────────────────────────────────────────────────────── */
+.lock-banner{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink3);background:rgba(0,0,0,.03);border:1px solid var(--rule);border-radius:var(--r);padding:9px 14px;margin-bottom:16px}
+.lock-banner button{border:none;background:none;color:var(--dil-blue);cursor:pointer;font-size:12.5px;padding:0;font-family:'Instrument Sans',sans-serif}
+
+/* ── Tabs ─────────────────────────────────────────────────────────────────────── */
+.tabs{display:flex;gap:0;border-bottom:1px solid var(--rule);margin-bottom:20px}
+.tab-btn{padding:9px 18px;font-size:13px;cursor:pointer;color:var(--ink3);border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .15s;background:none;border-top:none;border-left:none;border-right:none;font-family:'Instrument Sans',sans-serif}
+.tab-btn:hover{color:var(--ink)}
+.tab-btn.active{color:var(--dil-blue);border-bottom-color:var(--dil-blue);font-weight:500}
+
+/* ── Month heatmap ───────────────────────────────────────────────────────────── */
+.heat-cell{width:32px;height:28px;border-radius:3px;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-family:'JetBrains Mono',monospace;cursor:default}
+
+/* ── Upload zone ─────────────────────────────────────────────────────────────── */
+.upload-zone{border:2px dashed var(--rule-strong);border-radius:var(--r);padding:32px;text-align:center;cursor:pointer;transition:all .2s;background:rgba(0,0,0,.01)}
+.upload-zone:hover{border-color:var(--dil-blue);background:var(--dil-blue-l)}
+.upload-zone input{display:none}
+
+/* ── Toast ───────────────────────────────────────────────────────────────────── */
+.toast-wrap{position:fixed;bottom:24px;right:28px;display:flex;flex-direction:column;gap:8px;z-index:300}
+.toast{padding:10px 16px;background:var(--ink);color:var(--paper);border-radius:var(--r);font-size:13px;box-shadow:var(--sh-lg);animation:slideUp .25s ease}
+.toast.err{background:var(--red)}
+@keyframes slideUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── Spinner ─────────────────────────────────────────────────────────────────── */
+.spinner{color:var(--ink3);text-align:center;padding:60px 0;font-size:13px}
+.empty-state{color:var(--ink3);text-align:center;padding:48px 0;font-size:13px}
+</style>
+</head>
+<body>
+
+<div class="shell">
+
+  <!-- ── Sidebar ── -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="logo">DIL Tracker</div>
+      <div class="sub">DEVELOPMENT INNOVATION LAB</div>
+      <span class="fy">FY26</span>
+    </div>
+    <nav id="nav">
+      <div class="nav-section">Overview</div>
+      <div class="nav-item active" data-page="dashboard" onclick="setPage('dashboard')">
+        <span class="ni">◎</span> Dashboard
+      </div>
+      <div class="nav-item" data-page="burnrate" onclick="setPage('burnrate')">
+        <span class="ni">◈</span> Burn Rate
+      </div>
+      <div class="nav-section">People & Projects</div>
+      <div class="nav-item" data-page="personnel" onclick="setPage('personnel')">
+        <span class="ni">◉</span> Personnel Allocation
+      </div>
+      <div class="nav-item" data-page="nonpersonnel" onclick="setPage('nonpersonnel')">
+        <span class="ni">◧</span> Non-Personnel
+      </div>
+      <div class="nav-item" data-page="expenses" onclick="setPage('expenses')">
+        <span class="ni">⊞</span> Expense Lines
+      </div>
+      <div class="nav-section">Management</div>
+      <div class="nav-item" data-page="forecast" onclick="setPage('forecast')">
+        <span class="ni">◇</span> Forecast
+      </div>
+      <div class="nav-item" data-page="workbooks" onclick="setPage('workbooks')">
+        <span class="ni">↑</span> Workbooks
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="role-chip" id="role-chip">Viewer</div>
+      <button class="auth-btn" id="auth-btn" onclick="handleAuth()">Admin / Manager Login</button>
+    </div>
+  </aside>
+
+  <!-- ── Main ── -->
+  <main class="main" id="main">
+    <div class="spinner">Loading FY26 data…</div>
+  </main>
+</div>
+
+<!-- ── Login Modal ── -->
+<div class="modal-overlay" id="login-modal">
+  <div class="modal">
+    <h2>Secure Access</h2>
+    <p>Enter your PIN to unlock salary data, forecast, or admin controls.</p>
+    <div class="form-group">
+      <label class="form-label">PIN</label>
+      <input class="form-input pin-style" type="password" id="pin-input" maxlength="6" placeholder="••••" onkeydown="if(event.key==='Enter') submitPin()">
+    </div>
+    <div class="modal-err" id="pin-err"></div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" style="flex:1" onclick="submitPin()">Unlock</button>
+    </div>
+    <div class="modal-hint">Manager PIN: budget forecast access · Admin PIN: full salary + cost data</div>
+    <button class="modal-cancel" onclick="closeModal('login-modal')">Cancel</button>
+  </div>
+</div>
+
+<!-- ── Add Expense Modal ── -->
+<div class="modal-overlay" id="expense-modal">
+  <div class="modal">
+    <h2>Add Expense Entry</h2>
+    <p>Enter a new expense to write into the workbook's Expense Line Item sheet.</p>
+    <div class="form-group">
+      <label class="form-label">Workbook</label>
+      <select class="form-input" id="exp-workbook"></select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Project Number</label>
+      <input class="form-input" type="text" id="exp-project" placeholder="e.g. UID2001832">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Expense Category</label>
+      <select class="form-input" id="exp-category">
+        <option value="Personnel">Personnel</option>
+        <option value="Fringe">Fringe</option>
+        <option value="Travel">Travel</option>
+        <option value="Professional Services">Professional Services</option>
+        <option value="Materials and Supplies">Materials and Supplies</option>
+        <option value="Informational Technology">Informational Technology</option>
+        <option value="Subcontracts">Subcontracts</option>
+        <option value="Other General Costs">Other General Costs</option>
+      </select>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="form-group">
+        <label class="form-label">Employee (optional)</label>
+        <input class="form-input" type="text" id="exp-employee" placeholder="Last, First">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Amount ($)</label>
+        <input class="form-input" type="number" id="exp-amount" placeholder="0.00" step="0.01">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Expenditure Date</label>
+      <input class="form-input" type="date" id="exp-date">
+    </div>
+    <div class="modal-err" id="exp-err"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('expense-modal')">Cancel</button>
+      <button class="btn btn-primary" style="flex:1" onclick="submitExpense()">Save to Workbook</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Import Expenses Modal ── -->
+<div class="modal-overlay" id="import-modal">
+  <div class="modal" style="width:480px">
+    <h2>Import Expense Sheet</h2>
+    <p>Upload an .xlsx file with expense data. Rows will be matched to workbooks by project number, or a new workbook entry created if unmatched.</p>
+    <div class="form-group">
+      <label class="form-label">Expense .xlsx file</label>
+      <div class="upload-zone" style="padding:20px" onclick="this.querySelector('input').click()">
+        <input type="file" id="import-file-input" accept=".xlsx" onchange="previewImport(this)">
+        <div id="import-zone-label" style="font-size:13px;color:var(--ink3)">Click to select .xlsx file</div>
+      </div>
+    </div>
+    <div id="import-preview" style="font-size:12px;color:var(--ink2);margin-top:8px;max-height:120px;overflow-y:auto"></div>
+    <div class="modal-err" id="import-err"></div>
+    <div class="modal-actions" style="margin-top:16px">
+      <button class="btn btn-ghost" onclick="closeModal('import-modal')">Cancel</button>
+      <button class="btn btn-primary" style="flex:1" id="import-submit-btn" onclick="submitImport()" disabled>Import Expenses</button>
+    </div>
+    <div style="font-size:11px;color:var(--ink3);margin-top:8px">
+      Expected columns: Project Number, Expense Category, Employee Name, Date, Amount, Funding Source
+    </div>
+  </div>
+</div>
+
+<!-- ── Toasts ── -->
+<div class="toast-wrap" id="toasts"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+// ── State ──────────────────────────────────────────────────────────────────────
+const S = { role:'viewer', page:'dashboard', summary:null, data:null, workbooks:[] };
+let charts = {};
+const MONTHS = ["Jul25","Aug25","Sep25","Oct25","Nov25","Dec25","Jan26","Feb26","Mar26","Apr26","May26","Jun26"];
+const COLORS = ["#1a4a8c","#1a6e42","#7a4e0a","#8c1a1a","#2d6a8c","#5a3a8c","#2d8c5a","#8c6a1a","#3a5a8c","#8c3a5a","#5a8c2d","#8c2d6a"];
+
+// ── Boot ───────────────────────────────────────────────────────────────────────
+async function boot() {
+  const [meRes, wbRes] = await Promise.all([api('/api/me'), api('/api/workbooks')]);
+  S.role = meRes.role;
+  S.workbooks = wbRes;
+  updateAuthUI();
+
+  const [summary, data] = await Promise.all([api('/api/summary'), api('/api/data')]);
+  S.summary = summary;
+  S.data    = data;
+  renderPage();
+}
+
+// ── API ────────────────────────────────────────────────────────────────────────
+async function api(url, opts={}) {
+  const r = await fetch(url, { headers:{'Content-Type':'application/json'}, ...opts });
+  return r.json();
+}
+
+// ── Auth ───────────────────────────────────────────────────────────────────────
+function handleAuth() {
+  if (S.role !== 'viewer') { doLogout(); } else { openModal('login-modal'); }
+}
+function openModal(id)  { document.getElementById(id).classList.add('open'); if(id==='login-modal') setTimeout(()=>document.getElementById('pin-input').focus(),80); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); document.getElementById('pin-input').value=''; document.getElementById('pin-err').textContent=''; }
+
+async function submitPin() {
+  const pin = document.getElementById('pin-input').value;
+  const res = await api('/api/login', {method:'POST', body:JSON.stringify({pin})});
+  if (res.role) {
+    S.role = res.role;
+    closeModal('login-modal');
+    updateAuthUI();
+    const [summary, data] = await Promise.all([api('/api/summary'), api('/api/data')]);
+    S.summary = summary; S.data = data;
+    renderPage();
+    toast(S.role === 'admin' ? 'Admin access granted' : 'Manager access granted');
+  } else {
+    document.getElementById('pin-err').textContent = 'Incorrect PIN — try again.';
+    document.getElementById('pin-input').value = '';
+  }
+}
+
+async function doLogout() {
+  await api('/api/logout', {method:'POST'});
+  S.role = 'viewer';
+  updateAuthUI();
+  const [summary, data] = await Promise.all([api('/api/summary'), api('/api/data')]);
+  S.summary = summary; S.data = data;
+  renderPage();
+  toast('Signed out');
+}
+
+function updateAuthUI() {
+  const chip = document.getElementById('role-chip');
+  const btn  = document.getElementById('auth-btn');
+  const labels = { viewer:'Viewer', manager:'Manager', admin:'Admin' };
+  chip.textContent = labels[S.role] || 'Viewer';
+  chip.className   = 'role-chip ' + (S.role !== 'viewer' ? S.role : '');
+  btn.textContent  = S.role !== 'viewer' ? 'Sign out' : 'Admin / Manager Login';
+}
+
+const isAdmin   = () => S.role === 'admin';
+const isManager = () => true; // All roles see forecast; salary controlled server-side
+
+// ── Navigation ─────────────────────────────────────────────────────────────────
+function setPage(p) {
+  S.page = p;
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.toggle('active', el.dataset.page === p));
+  destroyCharts();
+  renderPage();
+}
+
+function renderPage() {
+  const main = document.getElementById('main');
+  if      (S.page === 'dashboard')  main.innerHTML = renderDashboard();
+  else if (S.page === 'burnrate')   main.innerHTML = renderBurnRate();
+  else if (S.page === 'personnel')  main.innerHTML = renderPersonnel();
+  else if (S.page === 'expenses')     main.innerHTML = renderExpenses();
+  else if (S.page === 'nonpersonnel') { renderNonPersonnel(); return; }
+  else if (S.page === 'forecast')   { renderForecast(); return; }
+  else if (S.page === 'workbooks')  main.innerHTML = renderWorkbooks();
+  requestAnimationFrame(drawCharts);
+}
+
+// ── Formatters ─────────────────────────────────────────────────────────────────
+const fmt  = n => '$' + Math.round(+n).toLocaleString();
+const fmtD = n => '$' + (+n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtP = n => (+(n)*100).toFixed(1) + '%';
+const pct  = (a,b) => b ? Math.round(a/b*100) : 0;
+const pbarColor = p => p > 90 ? '#c0392b' : p > 70 ? '#e09020' : '#1a6e42';
+
+function varBadge(actual, budget) {
+  if (!budget) return '<span class="badge badge-amber">No budget</span>';
+  const remaining = budget - actual;
+  const p = pct(actual, budget);
+  if (p > 100) return `<span class="badge badge-red">Over ${fmt(actual-budget)}</span>`;
+  if (p > 85)  return `<span class="badge badge-amber">${fmtP(1-actual/budget)} left</span>`;
+  return `<span class="badge badge-green">${fmtP(1-actual/budget)} left</span>`;
+}
+
+function lockBanner() {
+  if (isAdmin()) return '';
+  const extra = isManager() ? '' : ' Salary data requires Admin access.';
+  return `<div class="lock-banner">🔒 <span>Some data is restricted.${extra}</span> <button onclick="openModal('login-modal')">Unlock →</button></div>`;
+}
+
+// ── Dashboard ──────────────────────────────────────────────────────────────────
+function renderDashboard() {
+  const s = S.summary || {};
+  const bp = s.budget_totals || {};
+  const allProjects = Object.keys(s.actuals_by_proj || {});
+
+  // Use selected project or 'all'
+  if (typeof S.dashProject === 'undefined') S.dashProject = 'all';
+
+  // Filter metrics by selected project
+  const selectedProj = S.dashProject;
+  const expenses = (S.data || {}).expenses || [];
+
+  const filteredExpenses = selectedProj === 'all'
+    ? expenses
+    : expenses.filter(e => e.project_number === selectedProj);
+
+  const totalActuals = filteredExpenses.reduce((sum, e) => sum + e.amount, 0);
+
+  // Budget: sum from budget_summaries for selected project or all
+  const budgetSummaries = (S.data || {}).budget_summaries || [];
+  const filteredSummaries = selectedProj === 'all'
+    ? budgetSummaries
+    : budgetSummaries.filter(b => b.workbook && b.workbook.includes(selectedProj));
+
+  const totalBudget = filteredSummaries.reduce((sum, bs) => {
+    return sum + (bs.categories || []).reduce((s2, c) => s2 + (c.total || 0), 0);
+  }, 0) || s.total_budget || 0;
+
+  const remaining  = totalBudget - totalActuals;
+  const pacingPct  = totalBudget > 0 ? +((totalActuals / totalBudget) * 100).toFixed(1) : 0;
+
+  // Actuals by fund for selected project
+  const fundMap = {};
+  filteredExpenses.forEach(e => {
+    const fund = e.funding_source || 'Unknown';
+    fundMap[fund] = (fundMap[fund] || 0) + e.amount;
+  });
+
+  // Actuals by category for selected project
+  const catMap = {};
+  filteredExpenses.forEach(e => {
+    const cat = e.expense_category || 'Unknown';
+    catMap[cat] = (catMap[cat] || 0) + e.amount;
+  });
+
+
+  const budgetColor = pacingPct > 90 ? 'red' : pacingPct > 70 ? 'amber' : 'green';
+  const utilizationRate = totalBudget > 0 ? ((remaining / totalBudget) * 100).toFixed(1) : 0;
+  const utilColor = utilizationRate < 10 ? 'red' : utilizationRate < 30 ? 'amber' : 'green';
+
+  S._dashFundMap = fundMap;
+  S._dashCatMap  = catMap;
+  S._dashProjMap = selectedProj === 'all' ? (s.actuals_by_proj || {}) : {};
+
+  return `
+    <div class="page-head">
+      <div><div class="page-title">FY26 Dashboard</div><div class="page-sub">${S.workbooks.length} project workbook${S.workbooks.length!==1?'s':''} loaded</div></div>
+      <div class="actions">
+        <select class="form-input" style="width:220px;padding:7px 12px;font-size:13px" onchange="selectDashProject(this.value)">
+          <option value="all" ${S.dashProject==='all'?'selected':''}>All Projects</option>
+          ${allProjects.map(p => `<option value="${p}" ${S.dashProject===p?'selected':''}>${p}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+    ${lockBanner()}
+    <div class="metric-row" style="grid-template-columns:repeat(5,1fr)">
+      <div class="metric">
+        <div class="m-label">Total Actuals</div>
+        <div class="m-val ${isAdmin()?'':'blurred'}">${isAdmin()?fmt(totalActuals):'$••••••'}</div>
+        <div class="m-sub">Expenses recorded</div>
+      </div>
+      <div class="metric">
+        <div class="m-label">Total Budget</div>
+        <div class="m-val ${isAdmin()?'':'blurred'}">${isAdmin()?fmt(totalBudget):'$••••••'}</div>
+        <div class="m-sub">Across all funding sources</div>
+      </div>
+      <div class="metric green">
+        <div class="m-label">Remaining</div>
+        <div class="m-val ${isAdmin()?'':'blurred'}">${isAdmin()?fmt(remaining):'$••••••'}</div>
+        <div class="m-sub">Budget available</div>
+      </div>
+      <div class="metric ${budgetColor}">
+        <div class="m-label">Budget Pacing</div>
+        <div class="m-val">${pacingPct}%</div>
+        <div class="m-sub">of forecast used</div>
+      </div>
+      <div class="metric ${utilColor}">
+        <div class="m-label">Utilization Rate</div>
+        <div class="m-val">${utilizationRate}%</div>
+        <div class="m-sub">remaining / total budget</div>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="card"><div class="card-header"><span class="card-title">Budget by Funding Source${selectedProj!=='all'?' · '+selectedProj:''}</span></div>
+        <div class="card-body"><div class="chart-wrap"><canvas id="c-fund-bar" role="img" aria-label="Donut chart of budget by funding source"></canvas></div></div>
+      </div>
+      <div class="card"><div class="card-header"><span class="card-title">Actuals by Category${selectedProj!=='all'?' · '+selectedProj:''}</span></div>
+        <div class="card-body"><div class="chart-wrap"><canvas id="c-cat-bar" role="img" aria-label="Bar chart of actuals by category"></canvas></div></div>
+      </div>
+    </div>
+
+    ${isAdmin() ? `
+    <div class="card"><div class="card-header"><span class="card-title">Budget vs Actuals by Category</span></div>
+      <div class="card-body"><div class="chart-wrap chart-tall"><canvas id="c-budvact" role="img" aria-label="Grouped bar chart budget vs actuals"></canvas></div></div>
+    </div>` : ''}
+  `;
+}
+
+// ── Burn Rate ──────────────────────────────────────────────────────────────────
+function renderBurnRate() {
+  const s = S.summary || {};
+  const by_cat   = s.actuals_by_cat || {};
+  const by_month = s.actuals_by_month || {};
+  const budget   = s.budget_totals || {};
+
+  const catRows = Object.entries(by_cat).map(([cat, actual]) => {
+    const bud = budget[cat] ? budget[cat].total : 0;
+    const p   = pct(actual, bud);
+    return `<tr>
+      <td><span class="dot" style="background:${COLORS[Object.keys(by_cat).indexOf(cat)%COLORS.length]}"></span>${cat}</td>
+      <td class="mono ${isAdmin()?'':'blurred'}">${isAdmin()?fmtD(actual):'—'}</td>
+      <td class="mono ${isAdmin()?'':'blurred'}">${isAdmin()?fmtD(bud):'—'}</td>
+      <td>
+        <div class="pbar-wrap"><div class="pbar" style="width:${Math.min(100,p)}%;background:${pbarColor(p)}"></div></div>
+        <span style="font-size:11px;color:var(--ink3);margin-left:6px">${p}%</span>
+      </td>
+      <td>${isAdmin()?varBadge(actual,bud):'<span class="badge badge-lock">Restricted</span>'}</td>
+    </tr>`;
+  }).join('');
+
+  return `
+    <div class="page-head"><div><div class="page-title">Burn Rate</div><div class="page-sub">Actuals vs budget pacing by category</div></div></div>
+    ${lockBanner()}
+    <div class="two-col">
+      <div class="card"><div class="card-header"><span class="card-title">Monthly Actuals</span></div>
+        <div class="card-body"><div class="chart-wrap"><canvas id="c-monthly-bar" role="img" aria-label="Monthly actuals bar chart"></canvas></div></div>
+      </div>
+      <div class="card"><div class="card-header"><span class="card-title">Pacing by Project</span></div>
+        <div class="card-body"><div class="chart-wrap"><canvas id="c-proj-pace" role="img" aria-label="Project pacing donut"></canvas></div></div>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:0"><div class="card-header" style="padding-bottom:12px"><span class="card-title">Category Burn Detail</span></div>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>Category</th><th>Actuals</th><th>Budget</th><th>Pacing</th><th>Status</th></tr></thead>
+        <tbody>${catRows || '<tr><td colspan="5" style="text-align:center;color:var(--ink3);padding:24px">No expense data loaded</td></tr>'}</tbody>
+      </table></div>
+    </div>`;
+}
+
+// ── Personnel ──────────────────────────────────────────────────────────────────
+function renderPersonnel() {
+  const people = (S.summary || {}).personnel || [];
+
+  const rows = people.map((p,i) => {
+    const initials = (p.name||'?').split(/[,\s]+/).filter(Boolean).slice(0,2).map(n=>n[0]).join('');
+    const avgPct   = p.avg_alloc_pct || 0;
+    const monthlyCells = MONTHS.map(m => {
+      const v = p.monthly?.[m] ?? 0;
+      const intensity = Math.min(1, v);
+      const bg = v === 0 ? '#f0f0ee' : `rgba(26,74,140,${0.1 + intensity*0.7})`;
+      const color = intensity > 0.5 ? '#fff' : 'var(--ink)';
+      return `<td><span class="heat-cell" style="background:${bg};color:${color}" title="${m}: ${fmtP(v)}">${v>0?fmtP(v):''}</span></td>`;
+    }).join('');
+
+    return `<tr>
+      <td>
+        <span class="avatar" style="background:${COLORS[i%COLORS.length]}22;color:${COLORS[i%COLORS.length]}">${initials}</span>
+        <span>${p.name}</span>
+      </td>
+      <td>${p.funding || '—'}</td>
+      <td><span class="badge badge-blue">${p.project || '—'}</span></td>
+      <td class="mono">${fmtP(avgPct)}</td>
+      <td class="mono ${isAdmin()?'':'blurred'}">${isAdmin() && p.base_salary ? fmt(p.base_salary) : '$••••••'}</td>
+      ${monthlyCells}
+    </tr>`;
+  }).join('');
+
+  return `
+    <div class="page-head">
+      <div><div class="page-title">Personnel Allocation</div><div class="page-sub">FTE allocation % by month — from 3_Personnel Allocation sheet</div></div>
+      ${isManager()?`<div class="actions"><button class="btn btn-primary" onclick="setPage('forecast')">Edit Forecast →</button></div>`:''}
+    </div>
+    ${lockBanner()}
+    <div class="card" style="margin-bottom:16px"><div class="card-header" style="padding-bottom:12px">
+      <span class="card-title">Allocation Heatmap — all staff</span>
+      <span style="font-size:11px;color:var(--ink3)">% of FTE · darker = higher allocation</span>
+    </div>
+    <div class="tbl-wrap"><table>
+      <thead><tr>
+        <th>Staff Member</th><th>Funding Source</th><th>Project</th><th>Avg %</th>
+        <th style="${isAdmin()?'':'opacity:.4'}">Base Salary</th>
+        ${MONTHS.map(m=>`<th style="font-size:10px">${m}</th>`).join('')}
+      </tr></thead>
+      <tbody>${rows || '<tr><td colspan="17" class="empty-state">No personnel data — upload a workbook first</td></tr>'}</tbody>
+    </table></div></div>
+`;
+}
+
+// ── Expenses ───────────────────────────────────────────────────────────────────
+function renderExpenses() {
+  const expenses = (S.data || {}).expenses || [];
+
+  const rows = expenses.slice(0,100).map(e => {
+    const catColors = {"Personnel":"blue","Fringe":"green","Travel":"amber","Professional Services":"blue"};
+    const bc = catColors[e.expense_category] || 'lock';
+    return `<tr>
+      <td><span class="badge badge-${bc}" style="font-size:10px">${e.expense_category}</span></td>
+      <td>${e.employee || '—'}</td>
+      <td><span class="badge badge-blue" style="font-size:10px">${e.project_number}</span></td>
+      <td style="font-size:11px;color:var(--ink3)">${e.month || '—'}</td>
+      <td class="mono ${isAdmin()?'':'blurred'}">${isAdmin()?fmtD(e.amount):'$••••'}</td>
+      <td style="font-size:11px;color:var(--ink3);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${e.workbook}</td>
+    </tr>`;
+  }).join('');
+
+  return `
+    <div class="page-head">
+      <div><div class="page-title">Expense Line Items</div><div class="page-sub">From Expense Line Item sheets across all workbooks${expenses.length>100?` · showing 100 of ${expenses.length}`:''}</div></div>
+      ${isManager()?`<div class="actions"><button class="btn btn-ghost" onclick="openModal('import-modal')">↑ Import Sheet</button><button class="btn btn-primary" onclick="openExpenseModal()">+ Add Expense</button></div>`:''}
+    </div>
+    ${lockBanner()}
+    <div class="card" style="margin-bottom:0"><div class="card-header" style="padding-bottom:12px">
+      <span class="card-title">All Expense Entries</span>
+    </div>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>Category</th><th>Employee</th><th>Project</th><th>Month</th><th>Amount</th><th>Workbook</th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="6" class="empty-state">No expense data loaded</td></tr>'}</tbody>
+    </table></div></div>`;
+}
+
+function openExpenseModal() {
+  const sel = document.getElementById('exp-workbook');
+  sel.innerHTML = S.workbooks.map(w => `<option value="${w.name}">${w.name}</option>`).join('');
+  openModal('expense-modal');
+}
+
+async function submitExpense() {
+  const err = document.getElementById('exp-err');
+  err.textContent = '';
+  const body = {
+    workbook:          document.getElementById('exp-workbook').value,
+    project_number:    document.getElementById('exp-project').value.trim(),
+    expense_category:  document.getElementById('exp-category').value,
+    employee:          document.getElementById('exp-employee').value.trim(),
+    amount:            document.getElementById('exp-amount').value,
+    date:              document.getElementById('exp-date').value,
+  };
+  if (!body.project_number || !body.amount || !body.date) {
+    err.textContent = 'Please fill all required fields.';
+    return;
+  }
+
+  // Check if project number matches any known project in the selected workbook
+  const knownProjs = new Set(
+    ((S.data || {}).expenses || [])
+      .filter(e => e.workbook === body.workbook)
+      .map(e => e.project_number)
+  );
+  const projWarning = knownProjs.size > 0 && !knownProjs.has(body.project_number)
+    ? ' (Project not found in existing data — will be added as new)'
+    : '';
+
+  const res = await api('/api/expense', {method:'POST', body:JSON.stringify(body)});
+  if (res.ok) {
+    await api('/api/invalidate_cache', {method:'POST'});
+    closeModal('expense-modal');
+    toast('Expense saved to workbook' + projWarning);
+    const [summary, data] = await Promise.all([api('/api/summary'), api('/api/data')]);
+    S.summary = summary; S.data = data;
+    renderPage();
+  } else {
+    err.textContent = res.error || 'Failed to save expense.';
+  }
+}
+
+
+// ── Non-Personnel ─────────────────────────────────────────────────────────────
+async function renderNonPersonnel() {
+  const main = document.getElementById('main');
+  if (!S.forecastWB) {
+    const wbs = S.workbooks.map(w => w.name);
+    S.forecastWB = wbs[0] || null;
+  }
+  const wbs = S.workbooks.map(w => w.name);
+
+  // Workbook selector tabs
+  const wbTabs = wbs.map(wb => {
+    const label  = wb.replace('.xlsx','').replace(/_/g,' ');
+    const active = wb === S.forecastWB ? 'active' : '';
+    const safewb = wb.replace(/'/g, '\x27');
+    return '<button class="tab-btn ' + active + '" onclick="selectForecastWB(\x27' + safewb + '\x27);renderNonPersonnel()">' + label + '</button>';
+  }).join('');
+
+  main.innerHTML =
+    '<div class="page-head"><div>' +
+    '<div class="page-title">Budget per Category</div>' +
+    '<div class="page-sub">Line items from 4a/4b/4c sheets — Travel, Professional Services, Materials, etc.</div>' +
+    '</div>' +
+    (isAdmin() ? '<div class="actions"><button class="btn btn-primary" onclick="openExpenseModal()">+ Add Expense</button></div>' : '') +
+    '</div>' +
+    (wbs.length > 1 ? '<div class="tabs" style="margin-bottom:16px">' + wbTabs + '</div>' : '') +
+    '<div class="spinner" id="np-loading">Loading…</div>' +
+    '<div id="np-content"></div>';
+
+  // Fetch non-personnel data
+  const wbParam = S.forecastWB ? ('?workbook=' + encodeURIComponent(S.forecastWB)) : '';
+  const rows = await api('/api/non_personnel' + wbParam);
+
+  const npLoading = document.getElementById('np-loading');
+  if (npLoading) npLoading.remove();
+  const npContent = document.getElementById('np-content');
+  if (!npContent) return;
+
+  if (!rows || rows.length === 0) {
+    npContent.innerHTML = '<div class="empty-state">No non-personnel data found in this workbook</div>';
+    return;
+  }
+
+  // Group by category
+  const grouped = {};
+  let grandTotal = 0;
+  rows.forEach(r => {
+    if (!grouped[r.category]) grouped[r.category] = [];
+    grouped[r.category].push(r);
+    grandTotal += r.amount || 0;
+  });
+
+  const FUND_COLORS = {'Awarded Grants':'#1a4a8c','Awarded Gifts':'#1a6e42','IADF':'#7a4e0a'};
+
+  const sections = Object.entries(grouped).map(([cat, items]) => {
+    const catTotal = items.reduce((s,i) => s + (i.amount||0), 0);
+    const rowsHtml = items.map(item => {
+      const fc = FUND_COLORS[item.fund] || '#555';
+      return '<tr>' +
+        '<td>' + item.description + '</td>' +
+        '<td><span class="badge" style="background:' + fc + '22;color:' + fc + ';font-size:10px">' + item.fund + '</span></td>' +
+        '<td class="mono' + (isAdmin()?'':' blurred') + '" style="text-align:right">' +
+          (isAdmin() && item.amount != null ? fmtD(item.amount) : '—') +
+        '</td></tr>';
+    }).join('');
+    return '<div class="card" style="margin-bottom:14px">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;padding:14px 18px 10px">' +
+        '<span style="font-weight:500;font-size:14px">' + cat + '</span>' +
+        '<span class="mono' + (isAdmin()?'':' blurred') + '" style="font-size:13px;color:var(--ink2)">' +
+          (isAdmin() ? fmtD(catTotal) : '$••••') +
+        '</span></div>' +
+      '<div class="tbl-wrap"><table>' +
+        '<thead><tr><th>Description</th><th>Fund</th><th style="text-align:right">Budget</th></tr></thead>' +
+        '<tbody>' + rowsHtml + '</tbody>' +
+      '</table></div></div>';
+  }).join('');
+
+  const catNames   = Object.keys(grouped);
+  const catAmounts = catNames.map(c => grouped[c].reduce((s,i) => s + (i.amount||0), 0));
+
+  npContent.innerHTML =
+    lockBanner() +
+    '<div class="metric-row" style="grid-template-columns:repeat(3,1fr);margin-bottom:20px">' +
+      '<div class="metric"><div class="m-label">Total Non-Personnel</div>' +
+        '<div class="m-val' + (isAdmin()?'':' blurred') + '">' + (isAdmin()?fmt(grandTotal):'$••••••') + '</div></div>' +
+      '<div class="metric"><div class="m-label">Categories</div><div class="m-val">' + catNames.length + '</div></div>' +
+      '<div class="metric"><div class="m-label">Line Items</div><div class="m-val">' + rows.length + '</div></div>' +
+    '</div>' +
+    '<div class="card" style="margin-bottom:16px"><div class="card-header"><span class="card-title">Budget by Category</span></div>' +
+      '<div class="card-body"><div class="chart-wrap" style="height:200px">' +
+        '<canvas id="c-np-cat" role="img" aria-label="Non-personnel budget by category"></canvas>' +
+      '</div></div></div>' +
+    sections;
+
+  // Draw chart
+  const el = document.getElementById('c-np-cat');
+  if (el && catNames.length) {
+    new Chart(el, {
+      type: 'bar',
+      data: {
+        labels: catNames,
+        datasets: [{ data: catAmounts, backgroundColor: catNames.map((_,i)=>COLORS[i%COLORS.length]), borderRadius:4 }]
+      },
+      options: {
+        indexAxis: 'y', responsive:true, maintainAspectRatio:false,
+        plugins:{ legend:{display:false} },
+        scales:{
+          x:{ ticks:{ callback: v => isAdmin() ? '$'+Math.round(v/1000)+'k' : v }, grid:{color:'rgba(0,0,0,.04)'} },
+          y:{ grid:{display:false} }
+        }
+      }
+    });
+  }
+}
+
+
+// ── Forecast ───────────────────────────────────────────────────────────────────
+// Track selected workbook for forecast view
+if (typeof S.forecastWB === 'undefined') S.forecastWB = null;
+
+function renderForecast() {
+  const main = document.getElementById('main');
+
+    const allForecast = (S.data || {}).forecast || [];
+  const wbsWithForecast = [...new Set(allForecast.map(f => f.workbook))];
+
+  if (!S.forecastWB || !wbsWithForecast.includes(S.forecastWB)) {
+    S.forecastWB = wbsWithForecast[0] || null;
+  }
+
+  // If no forecast data, show diagnostic message
+  if (wbsWithForecast.length === 0) {
+    main.innerHTML =
+      '<div class="page-head"><div><div class="page-title">Personnel Forecast</div></div></div>' +
+      '<div class="empty-state" style="padding-top:60px">' +
+        '<div style="font-size:15px;margin-bottom:8px">No forecast data found</div>' +
+        '<div style="font-size:12px;color:var(--ink3)">Make sure your workbooks have a sheet named starting with <code>3a_Personnel</code> and that you are logged in as Manager or Admin.</div>' +
+        '<div style="font-size:12px;color:var(--ink3);margin-top:8px">Forecast rows in S.data: ' + allForecast.length + '</div>' +
+      '</div>';
+    return;
+  }
+
+  // Build table rows for selected workbook
+  function buildRows(wb) {
+    const forecast = allForecast.filter(f => f.workbook === wb);
+    const grouped  = {};
+    forecast.forEach(f => {
+      const key = f.workbook + '||' + f.name + '||' + f.funding_source;
+      if (!grouped[key]) {
+        grouped[key] = { name: f.name, funding: f.funding_source,
+                         workbook: f.workbook, budgeted: {}, actual: {} };
+      }
+      Object.entries(f.budgeted).forEach(([m,v]) => { grouped[key].budgeted[m] = v; });
+      Object.entries(f.actual).forEach(([m,v])   => { grouped[key].actual[m]   = v; });
+    });
+
+    return Object.values(grouped).map((p,i) => {
+      const initials = (p.name||'?').split(/[,\s]+/).filter(Boolean).slice(0,2).map(n=>n[0]).join('');
+      const monthCells = MONTHS.map(m => {
+        const bud = p.budgeted[m] ?? 0;
+        const act = p.actual[m]   ?? 0;
+        const bg  = bud > 0 ? 'rgba(26,74,140,.08)' : 'transparent';
+        const safeName = p.name.replace(/'/g, "\\'");
+        const safeFund = p.funding.replace(/'/g, "\\'");
+        const safeWB   = p.workbook.replace(/'/g, "\\'");
+        return '<td style="background:' + bg + ';text-align:center">' +
+          '<div style="font-size:10px;color:var(--ink3);min-height:14px">' + (bud>0?fmtP(bud):'') + '</div>' +
+          '<input class="alloc-input" type="number" step="0.1" min="0" max="100"' +
+          ' value="' + (act>0 ? +(act*100).toFixed(2) : '') + '" placeholder="0.0" style="width:58px"' +
+          ' onchange="patchAlloc(\'' + safeWB + '\',\'' + safeName + '\',\'' + safeFund + '\',\'' + m + '\',\'actual\',this.value/100)">' +
+          '</td>';
+      }).join('');
+      return '<tr>' +
+        '<td style="white-space:nowrap">' +
+          '<span class="avatar" style="background:' + COLORS[i%COLORS.length] + '22;color:' + COLORS[i%COLORS.length] + '">' + initials + '</span>' +
+          p.name + '</td>' +
+        '<td><span class="badge badge-blue" style="font-size:10px">' + p.funding + '</span></td>' +
+        monthCells + '</tr>';
+    }).join('') || '<tr><td colspan="14" class="empty-state">No forecast data for this workbook</td></tr>';
+  }
+
+  // Build month header
+  const monthHeaders = MONTHS.map(m => '<th style="font-size:10px;text-align:center;min-width:72px">' + m + '</th>').join('');
+
+  // Render shell
+  main.innerHTML =
+    '<div class="page-head"><div>' +
+    '<div class="page-title">Personnel Forecast</div>' +
+    '<div class="page-sub">Budgeted (top) vs actual % (editable, bottom) \u2014 writes back to 3a sheet</div>' +
+    '</div></div>' +
+    '<div style="margin-bottom:16px">' +
+      '<div style="font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);margin-bottom:8px">Project Workbook</div>' +
+      '<div class="tabs" style="margin-bottom:0" id="forecast-tabs"></div>' +
+    '</div>' +
+    '<div style="font-size:12px;color:var(--ink3);margin-bottom:12px;display:flex;gap:16px;flex-wrap:wrap">' +
+      '<span><span style="display:inline-block;width:10px;height:10px;background:rgba(26,74,140,.15);border-radius:2px;margin-right:4px"></span>Shaded = budgeted % set</span>' +
+      '<span>Top = Budgeted % &nbsp;\u00b7&nbsp; Input = Actual % (editable)</span>' +
+    '</div>' +
+    '<div class="card" style="margin-bottom:0"><div class="tbl-wrap"><table>' +
+      '<thead><tr><th>Staff Member</th><th>Funding Source</th>' + monthHeaders + '</tr></thead>' +
+      '<tbody id="forecast-tbody"></tbody>' +
+    '</table></div></div>';
+
+  // Build and attach tabs with real event listeners
+  const tabsContainer = document.getElementById('forecast-tabs');
+  wbsWithForecast.forEach(wb => {
+    const btn    = document.createElement('button');
+    btn.className = 'tab-btn' + (wb === S.forecastWB ? ' active' : '');
+    btn.textContent = wb.replace('.xlsx','').replace(/_/g,' ');
+    btn.addEventListener('click', () => {
+      S.forecastWB = wb;
+      // Update active state
+      tabsContainer.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      // Rebuild table body only
+      document.getElementById('forecast-tbody').innerHTML = buildRows(wb);
+    });
+    tabsContainer.appendChild(btn);
+  });
+
+  // Populate initial table
+  document.getElementById('forecast-tbody').innerHTML = buildRows(S.forecastWB);
+}
+
+function selectForecastWB(wb) {
+  S.forecastWB = wb;
+  destroyCharts();
+  renderPage();
+}
+
+function selectDashProject(val) {
+  S.dashProject = val;
+  destroyCharts();
+  renderPage();
+}
+
+async function patchAlloc(workbook, name, funding, month, type, value) {
+  const payload = { workbook, name, funding_source: funding, month, type, value: parseFloat(value) || 0 };
+  const res = await api('/api/allocation', { method:'PATCH', body: JSON.stringify(payload) });
+  if (res.ok) {
+    toast('Saved to workbook ✓');
+  } else {
+    // Show detailed error to help diagnose name mismatch
+    const detail = res.sheet_rows
+      ? `\nSheet has: ${res.sheet_rows.slice(0,5).join(' | ')}`
+      : '';
+    toast(`Save failed: ${res.error}${detail}`, true);
+    console.error('Allocation save error:', res);
+  }
+}
+
+// ── Workbooks ──────────────────────────────────────────────────────────────────
+function renderWorkbooks() {
+  const wbs = S.workbooks;
+  const rows = wbs.map(w => `<tr>
+    <td style="font-family:'JetBrains Mono',monospace;font-size:12px">${w.name}</td>
+    <td class="mono" style="font-size:11px;color:var(--ink3)">${(w.size/1024).toFixed(0)} KB</td>
+    <td style="font-size:11px;color:var(--ink3)">${new Date(w.modified*1000).toLocaleDateString()}</td>
+  </tr>`).join('');
+
+  return `
+    <div class="page-head">
+      <div><div class="page-title">Workbooks</div><div class="page-sub">FY26 project budget files</div></div>
+      ${isManager()?`<div class="actions">
+        <label class="btn btn-primary" style="cursor:pointer">
+          Upload Workbook
+          <input type="file" accept=".xlsx" style="display:none" onchange="uploadWorkbook(this)">
+        </label>
+      </div>`:''}
+    </div>
+    <div class="card" style="margin-bottom:16px">
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>Filename</th><th>Size</th><th>Modified</th></tr></thead>
+        <tbody>${rows || '<tr><td colspan="3" class="empty-state">No workbooks uploaded yet</td></tr>'}</tbody>
+      </table></div>
+    </div>
+    ${isManager()?`<div class="upload-zone" onclick="this.querySelector('input').click()">
+      <input type="file" accept=".xlsx" onchange="uploadWorkbook(this)">
+      <div style="font-size:24px;margin-bottom:8px">↑</div>
+      <div style="font-weight:500;margin-bottom:4px">Drop or click to upload a workbook</div>
+      <div style="font-size:12px;color:var(--ink3)">Accepts .xlsx FY26 project budget templates</div>
+    </div>`:''}`;
+}
+
+async function uploadWorkbook(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const fd = new FormData();
+  fd.append('file', file);
+  const res = await fetch('/api/upload', {method:'POST', body:fd});
+  const data = await res.json();
+  if (data.ok) {
+    toast(`Uploaded: ${data.filename}`);
+    await api('/api/invalidate_cache', {method:'POST'});
+    S.workbooks = await api('/api/workbooks');
+    const [summary, fullData] = await Promise.all([api('/api/summary'), api('/api/data')]);
+    S.summary = summary; S.data = fullData;
+    renderPage();
+  } else {
+    toast(data.error || 'Upload failed', true);
+  }
+}
+
+// ── Charts ─────────────────────────────────────────────────────────────────────
+function destroyCharts() { Object.values(charts).forEach(c=>{try{c.destroy()}catch(e){}}); charts={}; }
+
+function drawCharts() {
+  const s = S.summary || {};
+  const by_cat   = s.actuals_by_cat || {};
+  const by_month = s.actuals_by_month || {};
+  const by_proj  = s.actuals_by_proj || {};
+  const budget   = s.budget_totals || {};
+
+  // ── Dashboard charts ──
+  // Actuals by fund bar chart
+  // Actuals by fund — uses filtered data from renderDashboard
+  // Actuals by fund — from 4a/4b/4c sheet totals
+  const el1 = document.getElementById('c-fund-bar');
+  if (el1) {
+    const selectedProj = S.dashProject || 'all';
+
+    // Build project_number -> workbook project_name map from expenses
+    const projToWB = {};
+    ((S.data || {}).expenses || []).forEach(e => {
+      if (e.project_number && e.workbook)
+        projToWB[e.project_number] = e.workbook.replace('.xlsx','');
+    });
+    const selectedProjName = selectedProj === 'all' ? null : (projToWB[selectedProj] || null);
+
+    // Use raw fund_totals (keyed "project_name|fund") for per-project filtering
+    const rawFundTotals = (S.data || {}).fund_totals || {};
+    const fundAgg = {};
+    Object.entries(rawFundTotals).forEach(([key, vals]) => {
+      const parts      = key.split('|');
+      const projName   = parts[0];
+      const fund       = parts[1] || key;
+      // If a specific project selected, only include matching workbook
+      if (selectedProjName && projName !== selectedProjName) return;
+      if (!fundAgg[fund]) fundAgg[fund] = 0;
+      fundAgg[fund] += vals.budget || 0;
+    });
+
+    const fundEntries = Object.entries(fundAgg).filter(([, v]) => v > 0);
+    const labels = fundEntries.map(([f]) => f);
+    const data   = fundEntries.map(([, v]) => Math.round(v));
+    const total  = data.reduce((a, b) => a + b, 0);
+
+    charts.fundBar = new Chart(el1, {
+      type: 'doughnut',
+      data: {
+        labels: labels,
+        datasets: [{
+          data: data,
+          backgroundColor: labels.map((_, i) => COLORS[i % COLORS.length]),
+          borderWidth: 0,
+          hoverOffset: 6,
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '62%',
+        plugins: {
+          legend: { position: 'right', labels: { boxWidth: 10, font: { size: 12 } } },
+          tooltip: {
+            callbacks: {
+              label: ctx => {
+                const val = ctx.parsed;
+                const pct = total > 0 ? ((val/total)*100).toFixed(1) : 0;
+                return ` ${isAdmin() ? '$'+Math.round(val).toLocaleString() : '••••'} (${pct}%)`;
+              }
+            }
+          }
+        }
+      }
+    });
+
+    // Draw total in the center
+    Chart.register({
+      id: 'centerText-fund',
+      beforeDraw(chart) {
+        if (chart.canvas.id !== 'c-fund-bar') return;
+        const { ctx, chartArea: { left, top, right, bottom } } = chart;
+        const cx = (left + right) / 2;
+        const cy = (top + bottom) / 2;
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#1c1c1a';
+        ctx.font = '500 15px Instrument Sans, sans-serif';
+        ctx.fillText(isAdmin() ? '$'+Math.round(total).toLocaleString() : '••••', cx, cy - 8);
+        ctx.fillStyle = '#9a9a93';
+        ctx.font = '11px Instrument Sans, sans-serif';
+        ctx.fillText('Total Budget', cx, cy + 10);
+        ctx.restore();
+      }
+    });
+  }
+
+  // Actuals by category — filtered
+  const elCat = document.getElementById('c-cat-bar');
+  if (elCat) {
+    const by_cat_filtered = S._dashCatMap || by_cat;
+    const cats = Object.keys(by_cat_filtered);
+    charts.catBar = new Chart(elCat, {
+      type: 'bar',
+      data: {
+        labels: cats,
+        datasets: [{
+          data: cats.map(c => Math.round(by_cat_filtered[c])),
+          backgroundColor: cats.map((_,i) => COLORS[i % COLORS.length]),
+          borderRadius: 4,
+        }]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { callback: v => isAdmin() ? '$'+Math.round(v/1000)+'k' : v }, grid: { color: 'rgba(0,0,0,.04)' } },
+          y: { grid: { display: false } }
+        }
+      }
+    });
+  }
+
+  const el2 = document.getElementById('c-proj');
+  if (el2) {
+    const projs = Object.keys(by_proj);
+    charts.proj = new Chart(el2, {
+      type:'doughnut',
+      data:{labels:projs, datasets:[{data:projs.map(p=>Math.round(by_proj[p])), backgroundColor:projs.map((_,i)=>COLORS[i%COLORS.length]), borderWidth:0}]},
+      options:{responsive:true,maintainAspectRatio:false,cutout:'60%',plugins:{legend:{position:'right',labels:{boxWidth:10,font:{size:11}}}}}
+    });
+  }
+
+  const el3 = document.getElementById('c-trend');
+  if (el3) {
+    const months = Object.keys(by_month).filter(m=>m && m!=='Unknown');
+    charts.trend = new Chart(el3, {
+      type:'line',
+      data:{labels:months, datasets:[{
+        label:'Actuals', data:months.map(m=>Math.round(by_month[m]||0)),
+        borderColor:COLORS[0], tension:.3, pointRadius:4, borderWidth:2, fill:false,
+        backgroundColor:'rgba(26,74,140,.06)'
+      }]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+        scales:{y:{ticks:{callback:v=>isAdmin()?'$'+Math.round(v/1000)+'k':v},grid:{color:'rgba(0,0,0,.04)'}},x:{grid:{display:false}}}}
+    });
+  }
+
+  const el4 = document.getElementById('c-budvact');
+  if (el4 && isAdmin()) {
+    const cats = Object.keys(by_cat);
+    charts.budvact = new Chart(el4, {
+      type:'bar',
+      data:{labels:cats, datasets:[
+        {label:'Budget',  data:cats.map(c=>Math.round(budget[c]?.total||0)), backgroundColor:'rgba(26,74,140,.18)', borderRadius:3},
+        {label:'Actuals', data:cats.map(c=>Math.round(by_cat[c]||0)),         backgroundColor:COLORS[0], borderRadius:3},
+      ]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{boxWidth:10,font:{size:12}}}},
+        scales:{y:{ticks:{callback:v=>'$'+Math.round(v/1000)+'k'},grid:{color:'rgba(0,0,0,.04)'}},x:{grid:{display:false}}}}
+    });
+  }
+
+  // ── Burn Rate charts ──
+  const el5 = document.getElementById('c-monthly-bar');
+  if (el5) {
+    const months = Object.keys(by_month).filter(m=>m && m!=='Unknown');
+    charts.mbar = new Chart(el5, {
+      type:'bar',
+      data:{labels:months, datasets:[{
+        data:months.map(m=>Math.round(by_month[m]||0)),
+        backgroundColor:COLORS[0],borderRadius:4
+      }]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+        scales:{y:{ticks:{callback:v=>isAdmin()?'$'+Math.round(v/1000)+'k':v},grid:{color:'rgba(0,0,0,.04)'}},x:{grid:{display:false}}}}
+    });
+  }
+
+  const el6 = document.getElementById('c-proj-pace');
+  if (el6) {
+    const projs = Object.keys(by_proj);
+    charts.ppace = new Chart(el6, {
+      type:'pie',
+      data:{labels:projs, datasets:[{data:projs.map(p=>Math.round(by_proj[p])), backgroundColor:projs.map((_,i)=>COLORS[i%COLORS.length]), borderWidth:0}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{boxWidth:10,font:{size:11}}}}}
+    });
+  }
+
+  // ── Personnel charts ──
+}
+
+// ── Toast ──────────────────────────────────────────────────────────────────────
+function toast(msg, isErr=false) {
+  const wrap = document.getElementById('toasts');
+  const el   = document.createElement('div');
+  el.className = 'toast' + (isErr?' err':'');
+  el.textContent = msg;
+  wrap.appendChild(el);
+  setTimeout(()=>el.remove(), 3000);
+}
+
+// ── Import Expenses ───────────────────────────────────────────────────────────
+let _importFile = null;
+
+function previewImport(input) {
+  _importFile = input.files[0];
+  if (!_importFile) return;
+  document.getElementById('import-zone-label').textContent = _importFile.name + ' (' + (_importFile.size/1024).toFixed(0) + ' KB)';
+  document.getElementById('import-submit-btn').disabled = false;
+  document.getElementById('import-preview').textContent = 'Ready to import. Click "Import Expenses" to process.';
+}
+
+async function submitImport() {
+  const err = document.getElementById('import-err');
+  err.textContent = '';
+  if (!_importFile) { err.textContent = 'Please select a file first.'; return; }
+
+  const btn = document.getElementById('import-submit-btn');
+  btn.disabled   = true;
+  btn.textContent = 'Importing…';
+
+  const fd = new FormData();
+  fd.append('file', _importFile);
+
+  try {
+    const res  = await fetch('/api/import_expenses', { method: 'POST', body: fd });
+    const data = await res.json();
+    if (data.ok) {
+      await api('/api/invalidate_cache', { method: 'POST' });
+      const [summary, fullData] = await Promise.all([api('/api/summary'), api('/api/data')]);
+      S.summary = summary; S.data = fullData;
+      closeModal('import-modal');
+      toast('Imported ' + data.rows_added + ' expense rows across ' + data.workbooks_matched + ' workbook(s)');
+      _importFile = null;
+      document.getElementById('import-file-input').value = '';
+      renderPage();
+    } else {
+      err.textContent = data.error || 'Import failed.';
+      btn.disabled   = false;
+      btn.textContent = 'Import Expenses';
+    }
+  } catch(e) {
+    err.textContent = 'Network error: ' + e.message;
+    btn.disabled   = false;
+    btn.textContent = 'Import Expenses';
+  }
+}
+
+// ── Start ──────────────────────────────────────────────────────────────────────
+boot();
+</script>
+</body>
+</html>

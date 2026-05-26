@@ -1,0 +1,6 @@
+.env
+uploads/
+venv/
+__pycache__/
+*.pyc
+.DS_Store
